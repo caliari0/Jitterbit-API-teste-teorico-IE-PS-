@@ -2,10 +2,30 @@ const express = require('express');
 const router = express.Router();
 const BigQueryOrderRepository = require('../infrastructure/repositories/BigQueryOrderRepository');
 const OrderController = require('../infrastructure/controllers/OrderController');
+const CreateOrder = require('../domain/use-cases/CreateOrder');
+const GetOrder = require('../domain/use-cases/GetOrder');
+const ListOrders = require('../domain/use-cases/ListOrders');
+const UpdateOrder = require('../domain/use-cases/UpdateOrder');
+const DeleteOrder = require('../domain/use-cases/DeleteOrder');
 
-// Inicializar repositório BigQuery e controller
+// Inicializar repositório BigQuery
 const orderRepository = new BigQueryOrderRepository();
-const orderController = new OrderController(orderRepository);
+
+// Inicializar use-cases (regras de negócio)
+const createOrder = new CreateOrder(orderRepository);
+const getOrder = new GetOrder(orderRepository);
+const listOrders = new ListOrders(orderRepository);
+const updateOrder = new UpdateOrder(orderRepository);
+const deleteOrder = new DeleteOrder(orderRepository);
+
+// Inicializar controller com injeção de dependências dos use-cases
+const orderController = new OrderController(
+  createOrder,
+  getOrder,
+  listOrders,
+  updateOrder,
+  deleteOrder
+);
 
 /**
  * @swagger

@@ -1,4 +1,4 @@
-class UpdateOrderDTO {
+class UpdateOrderAdapter {
   constructor(data) {
     this.valorTotal = data.valorTotal;
     this.dataCriacao = data.dataCriacao;
@@ -100,9 +100,9 @@ class UpdateOrderDTO {
   }
 
   static fromRequest(reqBody) {
-    return new UpdateOrderDTO(reqBody);
+    return new UpdateOrderAdapter(reqBody);
   }
 }
 
-module.exports = UpdateOrderDTO;
+module.exports = UpdateOrderAdapter;
 

@@ -23,19 +23,15 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
                             │                  │
                             ▼                  ▼
 ┌─────────────────────────────────────────────────────────┐
-│  Application Layer (Casos de Uso)                        │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │  CreateOrder │ GetOrder │ UpdateOrder │ Delete  │  │
-│  └──────────────────────┬───────────────────────────┘  │
-└─────────────────────────┼───────────────────────────────┘
-                          │
-                          ▼
-┌─────────────────────────────────────────────────────────┐
 │  Domain Layer (Núcleo)                                  │
 │  ┌──────────────┐              ┌──────────────┐        │
 │  │   Entities   │              │    Ports     │        │
 │  │   Order.js   │              │ OrderRepo    │        │
 │  └──────────────┘              └──────────────┘        │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  Use Cases (Regras de Negócio)                    │  │
+│  │  CreateOrder │ GetOrder │ UpdateOrder │ Delete  │  │
+│  └──────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -46,11 +42,9 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
 ├── domain/                    # Camada de Domínio (Núcleo)
 │   ├── entities/              # Entidades de negócio
 │   │   └── Order.js          # Entidade Order com regras de negócio
-│   └── ports/                # Interfaces (Ports)
-│       └── OrderRepository.js # Interface do repositório
-│
-├── application/               # Camada de Aplicação
-│   └── use-cases/            # Casos de uso
+│   ├── ports/                # Interfaces (Ports)
+│   │   └── OrderRepository.js # Interface do repositório
+│   └── use-cases/            # Casos de uso (regras de negócio)
 │       ├── CreateOrder.js
 │       ├── GetOrder.js
 │       ├── ListOrders.js
@@ -64,10 +58,10 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
 │   │   └── BigQueryOrderRepository.js
 │   ├── database/             # Configuração de banco de dados
 │   │   └── bigquery.js
-│   ├── dtos/                 # Data Transfer Objects
-│   │   ├── CreateOrderDTO.js
-│   │   ├── UpdateOrderDTO.js
-│   │   └── OrderResponseDTO.js
+│   ├── adapters/              # Adaptadores HTTP (conversão e validação)
+│   │   ├── CreateOrderAdapter.js
+│   │   ├── UpdateOrderAdapter.js
+│   │   └── OrderResponseAdapter.js
 │   └── mappers/              # Mappers entre camadas
 │       └── OrderMapper.js
 │
@@ -87,6 +81,7 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
 
 - **Entities**: Entidades de negócio com validações e regras
 - **Ports**: Interfaces que definem contratos (não dependem de implementações)
+- **Use Cases**: Casos de uso que implementam regras de negócio
 
 **Exemplo - Order.js:**
 ```javascript
@@ -98,12 +93,13 @@ class Order {
 }
 ```
 
-### 2. Application (Aplicação)
+### 2. Domain - Use Cases (Casos de Uso)
 
-**Responsabilidade:** Orquestra os casos de uso, coordenando a lógica de negócio.
+**Responsabilidade:** Implementam as regras de negócio e orquestram a lógica do domínio.
 
 - **Use Cases**: Casos de uso que implementam as regras de negócio
 - Dependem apenas de Ports (interfaces), não de implementações concretas
+- Pertencem à camada de domínio, pois contêm a lógica de negócio pura
 
 **Exemplo - CreateOrder.js:**
 ```javascript
@@ -124,10 +120,27 @@ class CreateOrder {
 **Responsabilidade:** Implementa adaptadores para frameworks e tecnologias externas.
 
 - **Adapters**: Implementações concretas dos Ports
-- **Controllers**: Adaptam requisições HTTP para casos de uso
+- **Controllers**: Orquestram implementações de regras de negócio (use-cases do domain) via injeção de dependências, adaptando requisições HTTP
 - **Repositories**: Implementações de persistência (BigQuery, MongoDB, etc.)
-- **DTOs**: Objetos de transferência de dados
+- **HTTP Adapters**: Adaptadores que convertem e validam dados entre formato HTTP e Domain (ex: CreateOrderAdapter, OrderResponseAdapter)
 - **Mappers**: Conversão entre camadas
+
+**Exemplo - OrderController.js:**
+```javascript
+class OrderController {
+  constructor(createOrder, getOrder, listOrders, updateOrder, deleteOrder) {
+    // Use-cases injetados via dependência
+    this.createOrder = createOrder;
+    this.getOrder = getOrder;
+    // ...
+  }
+  
+  async create(req, res) {
+    const order = await this.createOrder.execute(...);
+    // ...
+  }
+}
+```
 
 ## Fluxo de Dados
 
@@ -138,10 +151,10 @@ HTTP Request
 Routes (Express)
     │
     ▼
-Controller (Infrastructure)
+Controller (Infrastructure) - Orquestra use-cases via injeção de dependências
     │
     ▼
-Use Case (Application)
+Use Case (Domain) - Regras de negócio
     │
     ▼
 Repository Port (Domain Interface)
@@ -169,7 +182,7 @@ Para trocar de BigQuery para MongoDB:
 
 1. Criar `MongoOrderRepository.js` implementando `OrderRepository`
 2. Trocar a instância no controller
-3. **Sem alterar** domain, application ou use cases
+3. **Sem alterar** domain ou use cases (que pertencem ao domain)
 
 ## Banco de Dados
 

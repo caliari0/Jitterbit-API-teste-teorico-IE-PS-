@@ -1,4 +1,4 @@
-class OrderResponseDTO {
+class OrderResponseAdapter {
   constructor(order) {
     this.numeroPedido = order.orderNumber || order.numeroPedido;
     this.valorTotal = order.valorTotal || order.total || 0;
@@ -16,13 +16,13 @@ class OrderResponseDTO {
   }
 
   static fromDomain(order) {
-    return new OrderResponseDTO(order);
+    return new OrderResponseAdapter(order);
   }
 
   static fromDomainList(orders) {
-    return orders.map(order => new OrderResponseDTO(order).toJSON());
+    return orders.map(order => new OrderResponseAdapter(order).toJSON());
   }
 }
 
-module.exports = OrderResponseDTO;
+module.exports = OrderResponseAdapter;
 

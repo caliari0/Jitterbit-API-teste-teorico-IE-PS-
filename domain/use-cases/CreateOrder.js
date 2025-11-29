@@ -1,4 +1,4 @@
-const Order = require('../../domain/entities/Order');
+const Order = require('../entities/Order');
 
 class CreateOrder {
   constructor(orderRepository) {
