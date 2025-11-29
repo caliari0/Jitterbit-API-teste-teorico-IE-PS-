@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const BigQueryOrderRepository = require('../infrastructure/repositories/BigQueryOrderRepository');
-const OrderController = require('../infrastructure/controllers/OrderController');
+const OrderHttpAdapter = require('../infrastructure/adapters/OrderHttpAdapter');
 const CreateOrder = require('../domain/use-cases/CreateOrder');
 const GetOrder = require('../domain/use-cases/GetOrder');
 const ListOrders = require('../domain/use-cases/ListOrders');
@@ -18,8 +18,8 @@ const listOrders = new ListOrders(orderRepository);
 const updateOrder = new UpdateOrder(orderRepository);
 const deleteOrder = new DeleteOrder(orderRepository);
 
-// Inicializar controller com injeção de dependências dos use-cases
-const orderController = new OrderController(
+// Inicializar HTTP adapter com injeção de dependências dos use-cases
+const orderHttpAdapter = new OrderHttpAdapter(
   createOrder,
   getOrder,
   listOrders,
@@ -124,7 +124,7 @@ const orderController = new OrderController(
  *       400:
  *         description: Dados inválidos ou pedido já existe
  */
-router.post('/', (req, res) => orderController.create(req, res));
+router.post('/', (req, res) => orderHttpAdapter.create(req, res));
 
 /**
  * @swagger
@@ -136,7 +136,7 @@ router.post('/', (req, res) => orderController.create(req, res));
  *       200:
  *         description: Lista de pedidos
  */
-router.get('/list', (req, res) => orderController.list(req, res));
+router.get('/list', (req, res) => orderHttpAdapter.list(req, res));
 
 /**
  * @swagger
@@ -156,7 +156,7 @@ router.get('/list', (req, res) => orderController.list(req, res));
  *       404:
  *         description: Pedido não encontrado
  */
-router.get('/:orderNumber', (req, res) => orderController.getByOrderNumber(req, res));
+router.get('/:orderNumber', (req, res) => orderHttpAdapter.getByOrderNumber(req, res));
 
 /**
  * @swagger
@@ -216,7 +216,7 @@ router.get('/:orderNumber', (req, res) => orderController.getByOrderNumber(req, 
  *       404:
  *         description: Pedido não encontrado
  */
-router.put('/:orderNumber', (req, res) => orderController.update(req, res));
+router.put('/:orderNumber', (req, res) => orderHttpAdapter.update(req, res));
 
 /**
  * @swagger
@@ -236,7 +236,7 @@ router.put('/:orderNumber', (req, res) => orderController.update(req, res));
  *       404:
  *         description: Pedido não encontrado
  */
-router.delete('/:orderNumber', (req, res) => orderController.delete(req, res));
+router.delete('/:orderNumber', (req, res) => orderHttpAdapter.delete(req, res));
 
 module.exports = router;
 

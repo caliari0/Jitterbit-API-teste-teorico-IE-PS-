@@ -1,8 +1,8 @@
-const CreateOrderAdapter = require('../adapters/CreateOrderAdapter');
-const UpdateOrderAdapter = require('../adapters/UpdateOrderAdapter');
-const OrderResponseAdapter = require('../adapters/OrderResponseAdapter');
+const CreateOrderAdapter = require('./CreateOrderAdapter');
+const UpdateOrderAdapter = require('./UpdateOrderAdapter');
+const OrderResponseAdapter = require('./OrderResponseAdapter');
 
-class OrderController {
+class OrderHttpAdapter {
   constructor(createOrder, getOrder, listOrders, updateOrder, deleteOrder) {
     this.createOrder = createOrder;
     this.getOrder = getOrder;
@@ -77,5 +77,5 @@ class OrderController {
   }
 }
 
-module.exports = OrderController;
+module.exports = OrderHttpAdapter;
 

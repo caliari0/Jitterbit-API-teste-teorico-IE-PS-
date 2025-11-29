@@ -17,7 +17,7 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
 ┌─────────────────────────────────────────────────────────┐
 │  Infrastructure Layer (Adaptadores)                      │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │   Routes     │→ │ Controllers  │→ │ Repositories │  │
+│  │   Routes     │→ │ HTTP Adapters│→ │ Repositories │  │
 │  └──────────────┘  └──────┬───────┘  └──────┬───────┘  │
 └───────────────────────────┼──────────────────┼──────────┘
                             │                  │
@@ -52,16 +52,15 @@ A aplicação utiliza Arquitetura Hexagonal, que separa a lógica de negócio da
 │       └── DeleteOrder.js
 │
 ├── infrastructure/           # Camada de Infraestrutura (Adaptadores)
-│   ├── controllers/         # Controllers HTTP
-│   │   └── OrderController.js
+│   ├── adapters/              # Adaptadores HTTP (entrada/saída)
+│   │   ├── OrderHttpAdapter.js    # Adaptador HTTP principal (orquestra use-cases)
+│   │   ├── CreateOrderAdapter.js  # Adaptador de conversão/validação (HTTP → Domain)
+│   │   ├── UpdateOrderAdapter.js  # Adaptador de conversão/validação (HTTP → Domain)
+│   │   └── OrderResponseAdapter.js # Adaptador de resposta (Domain → HTTP)
 │   ├── repositories/         # Implementações de repositórios
 │   │   └── BigQueryOrderRepository.js
 │   ├── database/             # Configuração de banco de dados
 │   │   └── bigquery.js
-│   ├── adapters/              # Adaptadores HTTP (conversão e validação)
-│   │   ├── CreateOrderAdapter.js
-│   │   ├── UpdateOrderAdapter.js
-│   │   └── OrderResponseAdapter.js
 │   └── mappers/              # Mappers entre camadas
 │       └── OrderMapper.js
 │
@@ -119,15 +118,14 @@ class CreateOrder {
 
 **Responsabilidade:** Implementa adaptadores para frameworks e tecnologias externas.
 
-- **Adapters**: Implementações concretas dos Ports
-- **Controllers**: Orquestram implementações de regras de negócio (use-cases do domain) via injeção de dependências, adaptando requisições HTTP
-- **Repositories**: Implementações de persistência (BigQuery, MongoDB, etc.)
-- **HTTP Adapters**: Adaptadores que convertem e validam dados entre formato HTTP e Domain (ex: CreateOrderAdapter, OrderResponseAdapter)
+- **HTTP Adapters**: Adaptadores de entrada que orquestram use-cases do domain, adaptando requisições HTTP (ex: OrderHttpAdapter)
+- **Data Adapters**: Adaptadores que convertem e validam dados entre formato HTTP e Domain (ex: CreateOrderAdapter, OrderResponseAdapter)
+- **Repositories**: Implementações de persistência (BigQuery, MongoDB, etc.) - adaptadores de saída
 - **Mappers**: Conversão entre camadas
 
-**Exemplo - OrderController.js:**
+**Exemplo - OrderHttpAdapter.js:**
 ```javascript
-class OrderController {
+class OrderHttpAdapter {
   constructor(createOrder, getOrder, listOrders, updateOrder, deleteOrder) {
     // Use-cases injetados via dependência
     this.createOrder = createOrder;
@@ -136,8 +134,12 @@ class OrderController {
   }
   
   async create(req, res) {
-    const order = await this.createOrder.execute(...);
-    // ...
+    // Converte HTTP → Domain usando adapters
+    const createOrderAdapter = CreateOrderAdapter.fromRequest(req.body);
+    const order = await this.createOrder.execute(createOrderAdapter.toDomain());
+    // Converte Domain → HTTP usando adapters
+    const responseAdapter = OrderResponseAdapter.fromDomain(order);
+    res.status(201).json(responseAdapter.toJSON());
   }
 }
 ```
@@ -151,7 +153,7 @@ HTTP Request
 Routes (Express)
     │
     ▼
-Controller (Infrastructure) - Orquestra use-cases via injeção de dependências
+HTTP Adapter (Infrastructure) - Orquestra use-cases via injeção de dependências
     │
     ▼
 Use Case (Domain) - Regras de negócio
@@ -181,7 +183,7 @@ BigQuery Database
 Para trocar de BigQuery para MongoDB:
 
 1. Criar `MongoOrderRepository.js` implementando `OrderRepository`
-2. Trocar a instância no controller
+2. Trocar a instância no HTTP adapter
 3. **Sem alterar** domain ou use cases (que pertencem ao domain)
 
 ## Banco de Dados
